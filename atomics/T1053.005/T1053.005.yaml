@@ -84,7 +84,7 @@ atomic_tests:
   - windows
   executor:
     name: powershell
-    elevation_required: false
+    elevation_required: true
     command: |
       $Action = New-ScheduledTaskAction -Execute "calc.exe"
       $Trigger = New-ScheduledTaskTrigger -AtLogon
