@@ -13,3 +13,47 @@ atomic_tests:
 
       name: manual
       elevation_required: false
+    - name: ClickFix - Fake CAPTCHA command pasted into the Run dialog (automated)
+  description: |
+    Emulates a ClickFix lure without user interaction. A fake "verification" command is placed on the
+    clipboard and written to the RunMRU key the way the Run dialog (Win+R) records it, then executed.
+    The payload only starts calc.exe and makes no network connections.
+    Detection opportunities: RunMRU values containing powershell/mshta/curl, and powershell launched
+    with -w hidden and a trailing "# ... Verification" comment.
+    Note: in a real ClickFix incident explorer.exe writes RunMRU and is the parent process. Here
+    powershell.exe writes the key and cmd.exe is the parent, so lineage-based rules will see different telemetry.
+  supported_platforms:
+  - windows
+  input_arguments:
+    lure_command:
+      description: Command the fake CAPTCHA tells the user to paste (must not contain single quotes)
+      type: string
+      default: 'powershell -w hidden -nop -c "Start-Process calc.exe" # I am not a robot - reCAPTCHA Verification ID 4721'
+  executor:
+    name: powershell
+    elevation_required: false
+    command: |
+      $cmd = '#{lure_command}'
+      Set-Clipboard -Value $cmd
+      $key = "HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\RunMRU"
+      if (-not (Test-Path $key)) { New-Item -Path $key -Force | Out-Null }
+      $props = Get-ItemProperty -Path $key -ErrorAction SilentlyContinue
+      $list = [string]$props.MRUList
+      Set-ItemProperty -Path $key -Name "ARTBackupMRUList" -Value $list
+      if ($null -ne $props.z) { Set-ItemProperty -Path $key -Name "ARTBackupZ" -Value $props.z }
+      Set-ItemProperty -Path $key -Name "z" -Value "$cmd\1"
+      Set-ItemProperty -Path $key -Name "MRUList" -Value ("z" + ($list -replace "z",""))
+      Start-Process -FilePath "cmd.exe" -ArgumentList "/c $cmd" -WindowStyle Hidden
+    cleanup_command: |
+      $key = "HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\RunMRU"
+      $props = Get-ItemProperty -Path $key -ErrorAction SilentlyContinue
+      if ($props) {
+        if ($null -ne $props.ARTBackupMRUList) { Set-ItemProperty -Path $key -Name "MRUList" -Value $props.ARTBackupMRUList }
+        if ($null -ne $props.ARTBackupZ) { Set-ItemProperty -Path $key -Name "z" -Value $props.ARTBackupZ }
+        else { Remove-ItemProperty -Path $key -Name "z" -ErrorAction SilentlyContinue }
+        Remove-ItemProperty -Path $key -Name "ARTBackupMRUList","ARTBackupZ" -ErrorAction SilentlyContinue
+      }
+      Stop-Process -Name CalculatorApp,calc -ErrorAction SilentlyContinue
+      Set-Clipboard -Value " "
+
+  
