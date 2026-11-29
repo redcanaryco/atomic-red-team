@@ -2,7 +2,6 @@ attack_technique: T1558.005
 display_name: "Steal or Forge Kerberos Tickets: Ccache Files"
 atomic_tests:
 - name: Copy a Kerberos Credential Cache (ccache) File
-  auto_generated_guid: 1cb0b595-2b3b-45ee-a696-6c23712f0296
   description: |
     On Linux, MIT Kerberos and SSSD store a user's active Kerberos tickets in a credential cache ("ccache"),
     by default a FILE-type cache named `/tmp/krb5cc_%{uid}`. An adversary with access to the file (e.g. root,
@@ -12,22 +11,26 @@ atomic_tests:
     This test emulates that collection step without touching any real credentials: it writes a harmless
     placeholder file that begins with the MIT Kerberos FILE ccache magic bytes (`0x0504`) at the default
     ccache path, then copies it to a staging location as an adversary would before exfiltration. The file
-    contains no tickets or secrets.
+    contains no tickets or secrets. On success, `ls -l` lists the 4-byte placeholder and the copy is reported.
+
+    References:
+    - https://attack.mitre.org/techniques/T1558/005/
+    - https://web.mit.edu/kerberos/krb5-latest/doc/basic/ccache_def.html
   supported_platforms:
   - linux
   input_arguments:
     source_ccache:
       description: Path of the ccache file to create and copy (adversaries target /tmp/krb5cc_<uid>)
       type: path
-      default: /tmp/krb5cc_atomicredteam
+      default: /tmp/krb5cc_T1558.005
     dest_ccache:
       description: Staging path the ccache file is copied to
       type: path
-      default: /tmp/krb5cc_atomic_stolen
+      default: /tmp/krb5cc_T1558.005_copy
   executor:
     command: |
       # Create a benign placeholder FILE ccache (magic 0x0504, no real tickets)
-      printf '\x05\x04\x00\x00' > "#{source_ccache}"
+      printf '\005\004\000\000' > "#{source_ccache}"
       ls -l "#{source_ccache}"
       # Emulate an adversary collecting the ccache
       cp "#{source_ccache}" "#{dest_ccache}"
@@ -36,7 +39,6 @@ atomic_tests:
       rm -f "#{source_ccache}" "#{dest_ccache}"
     name: sh
 - name: Point Kerberos Tools at a ccache via the KRB5CCNAME Environment Variable
-  auto_generated_guid: 8f78246f-5496-49ea-acd8-ee8e2404157e
   description: |
     The `KRB5CCNAME` environment variable (and the `default_ccache_name` setting in `krb5.conf`) controls where
     Kerberos-aware tools read and write the credential cache. After stealing a ccache file, an adversary commonly
@@ -47,16 +49,20 @@ atomic_tests:
     read it with `klist`. The placeholder holds no real tickets, so `klist` reporting an empty or malformed cache
     is expected; the behaviour being exercised is the environment-variable redirection and the ccache read, not a
     successful ticket reuse. If `klist` is not installed the test still demonstrates the `KRB5CCNAME` redirection.
+
+    References:
+    - https://attack.mitre.org/techniques/T1558/005/
+    - https://web.mit.edu/kerberos/krb5-latest/doc/user/user_config/kerberos.html
   supported_platforms:
   - linux
   input_arguments:
     ccache_file:
       description: Path of the placeholder ccache file to create and reference via KRB5CCNAME
       type: path
-      default: /tmp/krb5cc_atomic_env
+      default: /tmp/krb5cc_T1558.005_env
   executor:
     command: |
-      printf '\x05\x04\x00\x00' > "#{ccache_file}"
+      printf '\005\004\000\000' > "#{ccache_file}"
       export KRB5CCNAME="FILE:#{ccache_file}"
       echo "KRB5CCNAME set to $KRB5CCNAME"
       klist 2>/dev/null || echo "klist not installed or cache empty; KRB5CCNAME redirection to #{ccache_file} still performed"
