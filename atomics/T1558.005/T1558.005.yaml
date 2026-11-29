@@ -3,15 +3,17 @@ display_name: "Steal or Forge Kerberos Tickets: Ccache Files"
 atomic_tests:
 - name: Copy a Kerberos Credential Cache (ccache) File
   description: |
-    On Linux, MIT Kerberos and SSSD store a user's active Kerberos tickets in a credential cache ("ccache"),
-    by default a FILE-type cache named `/tmp/krb5cc_%{uid}`. An adversary with access to the file (e.g. root,
+    On Linux, Kerberos keeps a user's active tickets in a credential cache ("ccache"). MIT Kerberos defaults to
+    a FILE-type cache named `/tmp/krb5cc_%{uid}`; SSSD adds a random suffix (`/tmp/krb5cc_%{uid}_XXXXXX`), and
+    some distributions use KEYRING or KCM caches instead. An adversary with access to a FILE cache (e.g. root,
     or the owning user) can copy it and reuse the still-valid tickets elsewhere to impersonate the user without
     their password (pass-the-ticket).
 
     This test emulates that collection step without touching any real credentials: it writes a harmless
-    placeholder file that begins with the MIT Kerberos FILE ccache magic bytes (`0x0504`) at the default
-    ccache path, then copies it to a staging location as an adversary would before exfiltration. The file
-    contains no tickets or secrets. On success, `ls -l` lists the 4-byte placeholder and the copy is reported.
+    placeholder file that begins with the MIT Kerberos FILE ccache format version (`0x0504`) at a path
+    that follows the default `/tmp/krb5cc_*` naming, then copies it to a staging location as an adversary
+    would before exfiltration. The file contains no tickets or secrets. On success, `ls -l` lists the 4-byte
+    placeholder and the copy is reported.
 
     References:
     - https://attack.mitre.org/techniques/T1558/005/
@@ -20,7 +22,7 @@ atomic_tests:
   - linux
   input_arguments:
     source_ccache:
-      description: Path of the ccache file to create and copy (adversaries target /tmp/krb5cc_<uid>)
+      description: Path of the ccache file to create and copy (adversaries target /tmp/krb5cc_UID)
       type: path
       default: /tmp/krb5cc_T1558.005
     dest_ccache:
@@ -29,7 +31,7 @@ atomic_tests:
       default: /tmp/krb5cc_T1558.005_copy
   executor:
     command: |
-      # Create a benign placeholder FILE ccache (magic 0x0504, no real tickets)
+      # Create a benign placeholder FILE ccache (format version 0x0504, no real tickets)
       printf '\005\004\000\000' > "#{source_ccache}"
       ls -l "#{source_ccache}"
       # Emulate an adversary collecting the ccache
@@ -65,7 +67,11 @@ atomic_tests:
       printf '\005\004\000\000' > "#{ccache_file}"
       export KRB5CCNAME="FILE:#{ccache_file}"
       echo "KRB5CCNAME set to $KRB5CCNAME"
-      klist 2>/dev/null || echo "klist not installed or cache empty; KRB5CCNAME redirection to #{ccache_file} still performed"
+      if command -v klist >/dev/null 2>&1; then
+        klist || echo "klist read #{ccache_file} via KRB5CCNAME; the placeholder holds no tickets"
+      else
+        echo "klist not installed; KRB5CCNAME redirection to #{ccache_file} still performed"
+      fi
     cleanup_command: |
       rm -f "#{ccache_file}"
     name: sh
