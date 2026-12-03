@@ -142,6 +142,7 @@
 - [T1036 Masquerading](../../T1036/T1036.md)
   - Atomic Test #1: System File Copied to Unusual Location [windows]
   - Atomic Test #2: Malware Masquerading and Execution from Zip File [windows]
+  - Atomic Test #3: Masquerading File Extension Restoration via PowerShell and esentutl [windows]
 - [T1070.008 Indicator Removal: Clear Mailbox Data](../../T1070.008/T1070.008.md)
   - Atomic Test #1: Copy and Delete Mailbox Data on Windows [windows]
   - Atomic Test #4: Copy and Modify Mailbox Data on Windows [windows]
@@ -780,7 +781,8 @@
 - T1574.005 Executable Installer File Permissions Weakness [CONTRIBUTE A TEST](https://github.com/redcanaryco/atomic-red-team/wiki/Contributing)
 - [T1059 Command and Scripting Interpreter](../../T1059/T1059.md)
   - Atomic Test #1: AutoIt Script Execution [windows]
-- T1204.005 Malicious Library [CONTRIBUTE A TEST](https://github.com/redcanaryco/atomic-red-team/wiki/Contributing)
+- [T1204.005 User Execution: Malicious Library](../../T1204.005/T1204.005.md)
+  - Atomic Test #1: Execute a synthetic npm package postinstall script [windows]
 - [T1127.003 Trusted Developer Utilities Proxy Execution: JamPlus](../../T1127.003/T1127.003.md)
   - Atomic Test #1: JamPlus proxy execution - launch calc.exe via Jamfile.jam action [windows]
   - Atomic Test #2: JamPlus proxy execution - launch PowerShell via Jamfile.jam action [windows]
@@ -1385,6 +1387,7 @@
   - Atomic Test #2: Automated Collection PowerShell [windows]
   - Atomic Test #3: Recon information for export with PowerShell [windows]
   - Atomic Test #4: Recon information for export with Command Prompt [windows]
+  - Atomic Test #5: Enumerate Active Directory Users via PowerShell with csvde [windows]
 - [T1115 Clipboard Data](../../T1115/T1115.md)
   - Atomic Test #1: Utilize Clipboard to store or execute commands from [windows]
   - Atomic Test #2: Execute Commands from Clipboard using PowerShell [windows]
@@ -1678,6 +1681,7 @@
   - Atomic Test #76: Block Cybersecurity communication by leveraging Windows Name Resolution Policy Table [windows]
   - Atomic Test #77: Throttle Cybersecurity Agent Network Traffic via QoS Policy [windows]
   - Atomic Test #78: AMSI Bypass - Patching AmsiScanBuffer [windows]
+  - Atomic Test #79: Impair Windows Defender via Disk Space Exhaustion using fsutil [windows]
 - [T1553.004 Subvert Trust Controls: Install Root Certificate](../../T1553.004/T1553.004.md)
   - Atomic Test #5: Install root CA on Windows [windows]
   - Atomic Test #6: Install root CA on Windows with certutil [windows]
@@ -1739,7 +1743,11 @@
   - Atomic Test #1: Dumping LSA Secrets [windows]
   - Atomic Test #2: Dump Kerberos Tickets from LSA using dumper.ps1 [windows]
 - T1606.002 Forge Web Credentials: SAML Tokens [CONTRIBUTE A TEST](https://github.com/redcanaryco/atomic-red-team/wiki/Contributing)
-- T1555.005 Password Managers [CONTRIBUTE A TEST](https://github.com/redcanaryco/atomic-red-team/wiki/Contributing)
+- [T1555.005 Credentials from Password Stores: Password Managers](../../T1555.005/T1555.005.md)
+  - Atomic Test #1: KeePass Database File (.kdbx / .kdb) Discovery via PowerShell [windows]
+  - Atomic Test #2: KeePass Database File Discovery via Command Prompt [windows]
+  - Atomic Test #3: KeePass Configuration and Recent Databases Discovery (KeePass.config.xml) [windows]
+  - Atomic Test #4: Staging Discovered KeePass Databases for Exfiltration [windows]
 - [T1040 Network Sniffing](../../T1040/T1040.md)
   - Atomic Test #4: Packet Capture Windows Command Prompt [windows]
   - Atomic Test #5: Windows Internal Packet Capture [windows]

@@ -177,6 +177,7 @@
 - [T1036 Masquerading](../../T1036/T1036.md)
   - Atomic Test #1: System File Copied to Unusual Location [windows]
   - Atomic Test #2: Malware Masquerading and Execution from Zip File [windows]
+  - Atomic Test #3: Masquerading File Extension Restoration via PowerShell and esentutl [windows]
 - [T1070.008 Indicator Removal: Clear Mailbox Data](../../T1070.008/T1070.008.md)
   - Atomic Test #1: Copy and Delete Mailbox Data on Windows [windows]
   - Atomic Test #2: Copy and Delete Mailbox Data on Linux [linux]
@@ -1051,7 +1052,8 @@
 - T1574.005 Executable Installer File Permissions Weakness [CONTRIBUTE A TEST](https://github.com/redcanaryco/atomic-red-team/wiki/Contributing)
 - [T1059 Command and Scripting Interpreter](../../T1059/T1059.md)
   - Atomic Test #1: AutoIt Script Execution [windows]
-- T1204.005 Malicious Library [CONTRIBUTE A TEST](https://github.com/redcanaryco/atomic-red-team/wiki/Contributing)
+- [T1204.005 User Execution: Malicious Library](../../T1204.005/T1204.005.md)
+  - Atomic Test #1: Execute a synthetic npm package postinstall script [windows]
 - T1677 Poisoned Pipeline Execution [CONTRIBUTE A TEST](https://github.com/redcanaryco/atomic-red-team/wiki/Contributing)
 - [T1609 Container Administration Command](../../T1609/T1609.md)
   - Atomic Test #1: ExecIntoContainer [containers]
@@ -1877,6 +1879,7 @@
   - Atomic Test #2: Automated Collection PowerShell [windows]
   - Atomic Test #3: Recon information for export with PowerShell [windows]
   - Atomic Test #4: Recon information for export with Command Prompt [windows]
+  - Atomic Test #5: Enumerate Active Directory Users via PowerShell with csvde [windows]
 - [T1115 Clipboard Data](../../T1115/T1115.md)
   - Atomic Test #1: Utilize Clipboard to store or execute commands from [windows]
   - Atomic Test #2: Execute Commands from Clipboard using PowerShell [windows]
@@ -2309,6 +2312,7 @@
   - Atomic Test #76: Block Cybersecurity communication by leveraging Windows Name Resolution Policy Table [windows]
   - Atomic Test #77: Throttle Cybersecurity Agent Network Traffic via QoS Policy [windows]
   - Atomic Test #78: AMSI Bypass - Patching AmsiScanBuffer [windows]
+  - Atomic Test #79: Impair Windows Defender via Disk Space Exhaustion using fsutil [windows]
 - [T1553.004 Subvert Trust Controls: Install Root Certificate](../../T1553.004/T1553.004.md)
   - Atomic Test #1: Install root CA on CentOS/RHEL [linux]
   - Atomic Test #2: Install root CA on FreeBSD [linux]
@@ -2433,7 +2437,12 @@
   - Atomic Test #2: Dump individual process memory with sh on FreeBSD (Local) [linux]
   - Atomic Test #3: Dump individual process memory with Python (Local) [linux]
   - Atomic Test #4: Capture Passwords with MimiPenguin [linux]
-- T1555.005 Password Managers [CONTRIBUTE A TEST](https://github.com/redcanaryco/atomic-red-team/wiki/Contributing)
+- [T1555.005 Credentials from Password Stores: Password Managers](../../T1555.005/T1555.005.md)
+  - Atomic Test #1: KeePass Database File (.kdbx / .kdb) Discovery via PowerShell [windows]
+  - Atomic Test #2: KeePass Database File Discovery via Command Prompt [windows]
+  - Atomic Test #3: KeePass Configuration and Recent Databases Discovery (KeePass.config.xml) [windows]
+  - Atomic Test #4: Staging Discovered KeePass Databases for Exfiltration [windows]
+  - Atomic Test #5: KeePass Database Discovery on Linux [linux]
 - [T1040 Network Sniffing](../../T1040/T1040.md)
   - Atomic Test #1: Packet Capture Linux using tshark or tcpdump [linux]
   - Atomic Test #2: Packet Capture FreeBSD using tshark or tcpdump [linux]

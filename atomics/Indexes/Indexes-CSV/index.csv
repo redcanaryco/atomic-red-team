@@ -141,6 +141,7 @@ stealth,T1140,Deobfuscate/Decode Files or Information,11,Expand CAB with expand.
 stealth,T1055.003,Process Injection: Thread Execution Hijacking,1,Thread Execution Hijacking,578025d5-faa9-4f6d-8390-aae527d503e1,powershell
 stealth,T1036,Masquerading,1,System File Copied to Unusual Location,51005ac7-52e2-45e0-bdab-d17c6d4916cd,powershell
 stealth,T1036,Masquerading,2,Malware Masquerading and Execution from Zip File,4449c89b-ec82-43a4-89c1-91e2f1abeecc,powershell
+stealth,T1036,Masquerading,3,Masquerading File Extension Restoration via PowerShell and esentutl,ba3f1b66-0c42-4cef-b316-12cff72b70db,powershell
 stealth,T1070.008,Indicator Removal: Clear Mailbox Data,1,Copy and Delete Mailbox Data on Windows,d29f01ea-ac72-4efc-8a15-bea64b77fabf,powershell
 stealth,T1070.008,Indicator Removal: Clear Mailbox Data,2,Copy and Delete Mailbox Data on Linux,25e2be0e-96f7-4417-bd16-a4a2500e3802,bash
 stealth,T1070.008,Indicator Removal: Clear Mailbox Data,3,Copy and Delete Mailbox Data on macOS,3824130e-a6e4-4528-8091-3a52eeb540f6,bash
@@ -776,6 +777,7 @@ execution,T1574.006,Hijack Execution Flow: Dynamic Linker Hijacking,1,Shared Lib
 execution,T1574.006,Hijack Execution Flow: Dynamic Linker Hijacking,2,Shared Library Injection via LD_PRELOAD,bc219ff7-789f-4d51-9142-ecae3397deae,bash
 execution,T1574.006,Hijack Execution Flow: Dynamic Linker Hijacking,3,Dylib Injection via DYLD_INSERT_LIBRARIES,4d66029d-7355-43fd-93a4-b63ba92ea1be,bash
 execution,T1059,Command and Scripting Interpreter,1,AutoIt Script Execution,a9b93f17-31cb-435d-a462-5e838a2a6026,powershell
+execution,T1204.005,User Execution: Malicious Library,1,Execute a synthetic npm package postinstall script,57e78bad-45f6-42f4-ad5b-705576394ca2,powershell
 execution,T1609,Container Administration Command,1,ExecIntoContainer,d03bfcd3-ed87-49c8-8880-44bb772dea4b,bash
 execution,T1609,Container Administration Command,2,Docker Exec Into Container,900e2c49-221b-42ec-ae3c-4717e41e6219,bash
 execution,T1127.003,Trusted Developer Utilities Proxy Execution: JamPlus,1,JamPlus proxy execution - launch calc.exe via Jamfile.jam action,5f7f863b-b6e5-4eb3-98af-9844d194137e,powershell
@@ -1386,6 +1388,7 @@ collection,T1119,Automated Collection,1,Automated Collection Command Prompt,cb37
 collection,T1119,Automated Collection,2,Automated Collection PowerShell,634bd9b9-dc83-4229-b19f-7f83ba9ad313,powershell
 collection,T1119,Automated Collection,3,Recon information for export with PowerShell,c3f6d794-50dd-482f-b640-0384fbb7db26,powershell
 collection,T1119,Automated Collection,4,Recon information for export with Command Prompt,aa1180e2-f329-4e1e-8625-2472ec0bfaf3,command_prompt
+collection,T1119,Automated Collection,5,Enumerate Active Directory Users via PowerShell with csvde,15e9da28-5d0f-4c57-9f73-7c1b961343e0,powershell
 collection,T1115,Clipboard Data,1,Utilize Clipboard to store or execute commands from,0cd14633-58d4-4422-9ede-daa2c9474ae7,command_prompt
 collection,T1115,Clipboard Data,2,Execute Commands from Clipboard using PowerShell,d6dc21af-bec9-4152-be86-326b6babd416,powershell
 collection,T1115,Clipboard Data,3,Execute commands from clipboard,1ac2247f-65f8-4051-b51f-b0ccdfaaa5ff,bash
@@ -1723,6 +1726,7 @@ defense-impairment,T1685,Disable or Modify Tools,75,Disable .NET Event Tracing f
 defense-impairment,T1685,Disable or Modify Tools,76,Block Cybersecurity communication by leveraging Windows Name Resolution Policy Table,1174b5df-2c33-490f-8854-f5eb80c907ca,powershell
 defense-impairment,T1685,Disable or Modify Tools,77,Throttle Cybersecurity Agent Network Traffic via QoS Policy,7dd05b3e-0803-4852-9345-c494eb3e40fe,powershell
 defense-impairment,T1685,Disable or Modify Tools,78,AMSI Bypass - Patching AmsiScanBuffer,ff543dd9-4537-458c-b297-c85ae1939e34,powershell
+defense-impairment,T1685,Disable or Modify Tools,79,Impair Windows Defender via Disk Space Exhaustion using fsutil,0486ee68-cfde-41a3-823f-7a0d96fa84a1,powershell
 defense-impairment,T1553.004,Subvert Trust Controls: Install Root Certificate,1,Install root CA on CentOS/RHEL,9c096ec4-fd42-419d-a762-d64cc950627e,sh
 defense-impairment,T1553.004,Subvert Trust Controls: Install Root Certificate,2,Install root CA on FreeBSD,f4568003-1438-44ab-a234-b3252ea7e7a3,sh
 defense-impairment,T1553.004,Subvert Trust Controls: Install Root Certificate,3,Install root CA on Debian/Ubuntu,53bcf8a0-1549-4b85-b919-010c56d724ff,sh
@@ -1816,6 +1820,11 @@ credential-access,T1003.007,OS Credential Dumping: Proc Filesystem,1,Dump indivi
 credential-access,T1003.007,OS Credential Dumping: Proc Filesystem,2,Dump individual process memory with sh on FreeBSD (Local),fa37b633-e097-4415-b2b8-c5bf4c86e423,sh
 credential-access,T1003.007,OS Credential Dumping: Proc Filesystem,3,Dump individual process memory with Python (Local),437b2003-a20d-4ed8-834c-4964f24eec63,sh
 credential-access,T1003.007,OS Credential Dumping: Proc Filesystem,4,Capture Passwords with MimiPenguin,a27418de-bdce-4ebd-b655-38f04842bf0c,bash
+credential-access,T1555.005,Credentials from Password Stores: Password Managers,1,KeePass Database File (.kdbx / .kdb) Discovery via PowerShell,f8431722-3973-4a60-8da8-a53939b19872,powershell
+credential-access,T1555.005,Credentials from Password Stores: Password Managers,2,KeePass Database File Discovery via Command Prompt,804d3fbc-5983-4fb8-9b93-3e43e827f71a,command_prompt
+credential-access,T1555.005,Credentials from Password Stores: Password Managers,3,KeePass Configuration and Recent Databases Discovery (KeePass.config.xml),18306e0d-acd6-4a4d-97d9-d4cfce30103b,powershell
+credential-access,T1555.005,Credentials from Password Stores: Password Managers,4,Staging Discovered KeePass Databases for Exfiltration,8df395f6-3568-4b02-b1c5-fd26b25a41df,powershell
+credential-access,T1555.005,Credentials from Password Stores: Password Managers,5,KeePass Database Discovery on Linux,13084353-4ffc-4655-a790-07fddd2ae720,sh
 credential-access,T1040,Network Sniffing,1,Packet Capture Linux using tshark or tcpdump,7fe741f7-b265-4951-a7c7-320889083b3e,bash
 credential-access,T1040,Network Sniffing,2,Packet Capture FreeBSD using tshark or tcpdump,c93f2492-9ebe-44b5-8b45-36574cccfe67,sh
 credential-access,T1040,Network Sniffing,3,Packet Capture macOS using tcpdump or tshark,9d04efee-eff5-4240-b8d2-07792b873608,bash
