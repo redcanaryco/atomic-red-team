@@ -1,0 +1,57 @@
+attack_technique: T1574.007
+display_name: 'Hijack Execution Flow: Path Interception by PATH Environment Variable'
+
+atomic_tests:
+- name: Path Interception via PATH environment variable (Linux)
+  description: |
+    Demonstrates PATH interception on Linux by placing a benign executable
+    in a directory that takes precedence over the legitimate system
+    executable in the PATH environment variable.
+
+    The test creates a harmless executable that shadows the specified
+    command and writes a marker file when executed. The test does not
+    modify persistent system configurations or require elevated privileges.
+
+    Expected results:
+      - The target command resolves to the executable in the staging directory.
+      - The marker file contains "T1574.007: hijacked command executed".
+      - The test completes with exit code 0.
+
+    Detection opportunities:
+      Execution of a common system command from an unexpected user-writable directory.
+
+    Reference: https://attack.mitre.org/techniques/T1574/007/
+  supported_platforms:
+  - linux
+  input_arguments:
+    staging_dir:
+      description: Dedicated writable staging directory for this test. Must not contain existing user data.
+      type: path
+      default: /tmp/T1574.007
+    target_command:
+      description: Legitimate command name to hijack
+      type: string
+      default: ls
+    marker_file:
+      description: Dedicated marker file used to verify execution. Must not reference an existing user file.
+      type: path
+      default: /tmp/T1574.007-proof.txt
+  executor:
+    name: sh
+    elevation_required: false
+    command: |
+      set -e
+      rm -f "#{marker_file}"
+      mkdir -p "#{staging_dir}"
+      echo '#!/bin/sh' > "#{staging_dir}/#{target_command}"
+      echo 'echo "T1574.007: hijacked command executed" > "#{marker_file}"' >> "#{staging_dir}/#{target_command}"
+      chmod +x "#{staging_dir}/#{target_command}"
+      echo "Resolved #{target_command} to: $(PATH="#{staging_dir}:$PATH" command -v "#{target_command}")"
+      PATH="#{staging_dir}:$PATH" "#{target_command}"
+      test "$(cat "#{marker_file}")" = "T1574.007: hijacked command executed"
+      echo "--- marker file contents ---"
+      cat "#{marker_file}"
+    cleanup_command: |
+      rm -f "#{marker_file}"
+      rm -f "#{staging_dir}/#{target_command}"
+      rmdir "#{staging_dir}" 2>/dev/null || true
