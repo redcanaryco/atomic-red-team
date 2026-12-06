@@ -30,3 +30,52 @@ atomic_tests:
       elevation_required: false
       command: |
         kubectl run #{pod_name} --image=#{image_name} --restart=Never --attach --rm -i -- bash -lc "mkdir -p /tmp/test && cd /tmp/test && npm init -y >/dev/null 2>&1 && echo '--- package.json before install ---' && cat package.json && npm install #{package_name} --no-audit --no-fund --no-package-lock && echo '--- package.json after install ---' && cat package.json"
+- name: Python package that downloads a file while pip installs it
+  description: |
+    Builds a throwaway local Python package whose setup.py runs curl during installation, then installs it with pip inside a
+    virtual environment. This mirrors a malicious PyPI package that fetches its second stage at install time, before any of its
+    code is imported. The download is a plain text file from this repository and nothing is executed.
+
+    Detections that look for curl or wget started under a pip, uv or poetry install (for example, a download whose process
+    ancestry includes "pip install") should fire. Expected output ends with a listing of the downloaded file.
+  supported_platforms:
+  - linux
+  - macos
+  input_arguments:
+    download_url:
+      description: URL that setup.py downloads during the install
+      type: url
+      default: https://raw.githubusercontent.com/redcanaryco/atomic-red-team/master/LICENSE.txt
+    output_file:
+      description: Where setup.py saves the download
+      type: path
+      default: /tmp/art-T1195.002-pip-download.txt
+    work_dir:
+      description: Folder for the throwaway package and its virtual environment
+      type: path
+      default: /tmp/art-T1195.002-pip
+  dependency_executor_name: bash
+  dependencies:
+  - description: |
+      python3 with the venv module, and curl, must be installed.
+    prereq_command: |
+      python3 -c "import venv" && command -v curl
+    get_prereq_command: |
+      echo "Install python3 (with venv) and curl with your package manager, for example: sudo apt-get install -y python3-venv curl"
+  executor:
+    name: bash
+    elevation_required: false
+    command: |
+      mkdir -p #{work_dir}/pkg
+      cat > #{work_dir}/pkg/setup.py <<'EOF'
+      import subprocess
+      from setuptools import setup
+
+      subprocess.run(["curl", "-s", "-o", "#{output_file}", "#{download_url}"], check=False)
+      setup(name="art-t1195-002-pip-download", version="0.0.1", py_modules=[])
+      EOF
+      python3 -m venv #{work_dir}/venv
+      #{work_dir}/venv/bin/python -m pip install --no-cache-dir #{work_dir}/pkg
+      ls -l #{output_file}
+    cleanup_command: |
+      rm -rf #{work_dir} #{output_file}
