@@ -25,8 +25,8 @@ e.g. 💥
 
 * Which *specific* operating system are you running (e.g. Windows 7 SP1 32-bit)?
 * Did you run the test from an elevated or root prompt?
-* If relevant, which atomic test is this specific to?
-* If relevant, which [execution harness](2) are you attempting to use?
+* If relevant, which [atomic test][1] is this specific to? Include the technique ID and the test name or GUID.
+* If relevant, which [execution framework][2] and version are you using?
 
 [1]: https://github.com/redcanaryco/atomic-red-team/tree/master/atomics "atomic tests"
-[2]: https://github.com/redcanaryco/atomic-red-team/tree/master/execution-frameworks "execution frameworks"
+[2]: https://github.com/redcanaryco/atomic-red-team#get-started "execution frameworks"
