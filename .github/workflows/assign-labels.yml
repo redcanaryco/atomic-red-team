@@ -11,18 +11,28 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: download-artifact
+        id: download-artifact
         uses: actions/github-script@v9
         with:
           script: |
-            let allArtifacts = await github.rest.actions.listWorkflowRunArtifacts({
+            const validationRun = context.payload.workflow_run;
+            const allArtifacts = await github.rest.actions.listWorkflowRunArtifacts({
                owner: context.repo.owner,
                repo: context.repo.repo,
-               run_id: context.payload.workflow_run.id,
+               run_id: validationRun.id,
             });
-            let matchArtifact = allArtifacts.data.artifacts.filter((artifact) => {
-              return artifact.name == "labels.json"
-            })[0];
-            let download = await github.rest.actions.downloadArtifact({
+            const matchArtifact = allArtifacts.data.artifacts.find(
+              (artifact) => artifact.name === "labels.json",
+            );
+            if (!matchArtifact) {
+              if (validationRun.conclusion === "success") {
+                core.setFailed(`Successful validation run ${validationRun.id} did not upload labels.json.`);
+              } else {
+                core.notice(`Skipping labels and reviewers because validation run ${validationRun.id} ended with ${validationRun.conclusion} and did not upload labels.json.`);
+              }
+              return;
+            }
+            const download = await github.rest.actions.downloadArtifact({
                owner: context.repo.owner,
                repo: context.repo.repo,
                artifact_id: matchArtifact.id,
@@ -30,11 +40,14 @@ jobs:
             });
             let fs = require('fs');
             fs.writeFileSync(`${process.env.GITHUB_WORKSPACE}/labels.zip`, Buffer.from(download.data));
+            core.setOutput("downloaded", "true");
 
       - name: unzip-artifact
+        if: steps.download-artifact.outputs.downloaded == 'true'
         run: unzip labels.zip
 
       - name: assign-labels-and-reviewers
+        if: steps.download-artifact.outputs.downloaded == 'true'
         uses: actions/github-script@v9
         with:
           script: |
