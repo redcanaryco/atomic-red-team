@@ -114,7 +114,8 @@ atomic_tests:
       then
         service cbdaemon stop
         chkconfig off cbdaemon
-      else if [ $(rpm -q --queryformat '%{VERSION}' centos-release) -eq "7" ];
+      elif [ $(rpm -q --queryformat '%{VERSION}' centos-release) -eq "7" ];
+      then
         systemctl stop cbdaemon
         systemctl disable cbdaemon
       fi
