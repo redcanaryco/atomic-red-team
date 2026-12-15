@@ -175,3 +175,37 @@ atomic_tests:
       Remove-Item -Path "$Env:USERPROFILE\Downloads\chromebrowsinghistory.txt"
     name: powershell
     elevation_required: true
+
+- name: Extract Google Chrome/Chromium Browsing History on macOS and Linux
+  auto_generated_guid: 5a670345-dc40-49b2-a004-b4e2d1a9cfb5
+  description: |
+    This test extracts visited URLs from the Google Chrome or Chromium browsing history (the `urls` table of the SQLite `History` database) on macOS and Linux.
+    Chrome locks the database while running, so it is copied to a temporary location first and then queried with `sqlite3`. Discovered URLs are written to an output file.
+    Requires `sqlite3` to be installed.
+  supported_platforms:
+  - macos
+  - linux
+  input_arguments:
+    output_file:
+      description: Path where the extracted browsing history will be written.
+      type: path
+      default: /tmp/T1217-ChromeHistory.txt
+  dependencies:
+  - description: |
+      sqlite3 must be installed.
+    prereq_command: |
+      which sqlite3
+    get_prereq_command: |
+      echo "Install sqlite3 with your package manager, e.g. 'sudo apt-get install -y sqlite3' on Linux or 'brew install sqlite3' on macOS"
+  dependency_executor_name: sh
+  executor:
+    command: |
+      cp "$HOME/Library/Application Support/Google/Chrome/Default/History" /tmp/T1217-ChromeHistory.db 2>/dev/null \
+        || cp "$HOME/Library/Application Support/Chromium/Default/History" /tmp/T1217-ChromeHistory.db 2>/dev/null \
+        || cp "$HOME/.config/google-chrome/Default/History" /tmp/T1217-ChromeHistory.db 2>/dev/null \
+        || cp "$HOME/.config/chromium/Default/History" /tmp/T1217-ChromeHistory.db 2>/dev/null
+      sqlite3 /tmp/T1217-ChromeHistory.db "SELECT url FROM urls ORDER BY visit_count DESC;" 2>/dev/null >> #{output_file}
+      cat #{output_file} 2>/dev/null
+    cleanup_command: |
+      rm -f #{output_file} /tmp/T1217-ChromeHistory.db 2>/dev/null
+    name: sh
