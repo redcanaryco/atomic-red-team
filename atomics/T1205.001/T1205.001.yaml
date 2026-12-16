@@ -1,0 +1,49 @@
+attack_technique: T1205.001
+display_name: "Traffic Signaling: Port Knocking"
+atomic_tests:
+- name: Port knock sequence to a target host (Linux/macOS)
+  description: |
+    Sends a port knocking sequence: one TCP connection attempt to each port in the list, in order, with a short delay between attempts.
+    Adversaries use a sequence like this to signal a listener (for example knockd or an implant) to open a port or start a backdoor.
+    The test uses nc if it is installed, and otherwise bash's /dev/tcp with timeout. No data is sent, nothing is installed and no cleanup is needed.
+
+    With the default target (127.0.0.1) the connection attempts stay on the loopback interface, so a network sensor will only see them if it
+    monitors loopback. To generate network telemetry, set target_host to a host you are authorized to test that sits across a monitored link.
+
+    What defenders can expect to see: in Zeek conn.log, a burst of short TCP connection attempts from one source to the listed destination ports,
+    in order, a few seconds apart, each with conn_state REJ (the port answered with a reset) or S0 (no answer, for example a filtered port).
+    Suricata will see the same series of TCP SYN packets, and if flow logging is enabled, a short flow record for each attempt.
+  supported_platforms:
+  - linux
+  - macos
+  input_arguments:
+    target_host:
+      description: Host to send the knock sequence to
+      type: string
+      default: 127.0.0.1
+    knock_ports:
+      description: Comma-separated list of TCP ports to knock on, in order
+      type: string
+      default: "7000,8000,9000"
+    delay_seconds:
+      description: Seconds to wait between knocks
+      type: integer
+      default: 1
+    timeout_seconds:
+      description: Seconds to wait for each connection attempt
+      type: integer
+      default: 1
+  executor:
+    command: |
+      for port in $(echo "#{knock_ports}" | tr ',' ' '); do
+        echo "Knocking on #{target_host}:${port}/tcp"
+        if command -v nc >/dev/null 2>&1; then
+          nc -z -w #{timeout_seconds} #{target_host} "${port}" >/dev/null 2>&1
+        else
+          timeout #{timeout_seconds} bash -c ": > /dev/tcp/#{target_host}/${port}" >/dev/null 2>&1
+        fi
+        sleep #{delay_seconds}
+      done
+      echo "Knock sequence complete"
+      exit 0
+    name: sh
