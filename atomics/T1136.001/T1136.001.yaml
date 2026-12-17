@@ -109,7 +109,9 @@ atomic_tests:
 - name: Create a new user in Linux with `root` UID and GID.
   auto_generated_guid: a1040a30-d28b-4eda-bd99-bb2861a4616c
   description: |
-    Creates a new user in Linux and adds the user to the `root` group. This technique was used by adversaries during the Butter attack campaign.
+    Creates a second account with UID 0 and GID 0, which gives it the same privileges as `root`, and sets its password. This technique was used by adversaries during the Butter attack campaign.
+    Upon successful execution, `id` reports `uid=0(root) gid=0(root)` for the new user.
+    The cleanup command uses `userdel -f` because `userdel` refuses to remove an account whose UID is in use, which is always the case for UID 0. The home directory (/root) is not removed.
   supported_platforms:
   - linux
   input_arguments:
@@ -123,10 +125,11 @@ atomic_tests:
       default: BetterWithButter
   executor:
     command: |
-      useradd -g 0 -M -d /root -s /bin/bash #{username}
-      if [ $(cat /etc/os-release | grep -i 'Name="ubuntu"') ]; then echo "#{username}:#{password}" | sudo chpasswd; else echo "#{password}" | passwd --stdin #{username}; fi;
+      useradd -o -u 0 -g 0 -M -d /root -s /bin/bash #{username}
+      echo "#{username}:#{password}" | chpasswd
+      id #{username}
     cleanup_command: |
-      userdel #{username}
+      if id #{username} >/dev/null 2>&1; then userdel -f #{username}; fi
     name: bash
     elevation_required: true
 - name: Create a new user in FreeBSD with `root` GID.
