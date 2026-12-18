@@ -416,3 +416,26 @@ atomic_tests:
     name: powershell
     elevation_required: false
   
+
+- name: Execute a binary via the dynamic linker (ld.so)
+  auto_generated_guid: 90f7076d-d300-4118-8268-4e8f83669792
+  description: |
+    Executes a binary by invoking the Linux dynamic linker directly (for example `/lib64/ld-linux-x86-64.so.2 /usr/bin/id`),
+    running the target binary through the loader. This proxies execution through ld.so and can evade controls and detection
+    that key on the target binary. Associated with T1218 (System Binary Proxy Execution).
+  supported_platforms:
+    - linux
+  input_arguments:
+    linker_path:
+      description: Path to the dynamic linker (ld.so)
+      type: Path
+      default: /lib64/ld-linux-x86-64.so.2
+    target_binary:
+      description: Binary to execute through the dynamic linker
+      type: Path
+      default: /usr/bin/id
+  executor:
+    name: bash
+    elevation_required: false
+    command: |
+      #{linker_path} #{target_binary}
