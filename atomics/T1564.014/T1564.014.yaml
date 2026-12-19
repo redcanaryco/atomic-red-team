@@ -1,0 +1,42 @@
+attack_technique: T1564.014
+display_name: 'Hide Artifacts: Extended Attributes'
+atomic_tests:
+- name: Hide data in extended file attributes using setfattr
+  description: |
+    Stores data inside an extended attribute of a file using setfattr. The
+    content is not visible through the file itself, so it does not appear
+    with ls, cat or common file listings, while remaining readable through
+    getfattr. Adversaries use extended attributes to stage payloads or
+    markers on disk while evading content-based inspection.
+
+    Upon successful execution, getfattr lists the attribute on the target
+    file, while the file itself remains empty.
+  supported_platforms:
+    - linux
+  input_arguments:
+    target_file:
+      description: Path of the file carrying the hidden extended attribute
+      type: path
+      default: /tmp/T1564.014.txt
+    attribute_name:
+      description: Name of the extended attribute, in the user namespace
+      type: string
+      default: user.payload
+  dependency_executor_name: sh
+  dependencies:
+    - description: |
+        The attr utilities (setfattr and getfattr) must be installed.
+      prereq_command: |
+        which setfattr && which getfattr
+      get_prereq_command: |
+        echo "Install the attr package, for example: apt-get install -y attr"
+  executor:
+    name: sh
+    elevation_required: false
+    command: |
+      touch "#{target_file}"
+      setfattr -n "#{attribute_name}" -v "$(echo 'Atomic Red Team T1564.014' | base64)" "#{target_file}"
+      getfattr -d "#{target_file}"
+    cleanup_command: |
+      setfattr -x "#{attribute_name}" "#{target_file}" 2>/dev/null
+      rm -f "#{target_file}"
