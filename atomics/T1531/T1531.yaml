@@ -210,3 +210,49 @@ atomic_tests:
       az ad user delete --id $userprincipalname
     cleanup_command: N/A
     name: powershell
+- name: Delete a user with userdel
+  description: |
+    Creates and then deletes a local user with userdel, as done by ransomware and wipers to lock out administrators.
+
+    Upon successful execution: No output; the user no longer exists afterwards.
+
+    References:
+    - https://attack.mitre.org/techniques/T1531/
+  supported_platforms:
+  - linux
+  input_arguments:
+    username:
+      description: User to create and delete
+      type: string
+      default: atomic_userdel
+  executor:
+    command: |
+      useradd -M -s /usr/sbin/nologin #{username}
+      userdel #{username}
+    cleanup_command: |
+      userdel #{username} 2>/dev/null || true
+    name: sh
+    elevation_required: true
+- name: Delete a group with groupdel
+  description: |
+    Creates and then deletes a local group with groupdel.
+
+    Upon successful execution: No output; the group no longer exists afterwards.
+
+    References:
+    - https://attack.mitre.org/techniques/T1531/
+  supported_platforms:
+  - linux
+  input_arguments:
+    group:
+      description: Group to create and delete
+      type: string
+      default: atomic_groupdel
+  executor:
+    command: |
+      groupadd #{group}
+      groupdel #{group}
+    cleanup_command: |
+      groupdel #{group} 2>/dev/null || true
+    name: sh
+    elevation_required: true
