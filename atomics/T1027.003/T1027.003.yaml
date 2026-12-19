@@ -1,0 +1,109 @@
+attack_technique: T1027.003
+display_name: "Obfuscated Files or Information: Steganography"
+atomic_tests:
+- name: Hide a file in an image with steghide
+  description: |
+    Embeds a secret file into a JPEG image with steghide.
+
+    Upon successful execution: No output (quiet mode); the copied image now contains the secret file.
+
+    References:
+    - https://steghide.sourceforge.net/documentation/manpage.php
+  supported_platforms:
+  - linux
+  input_arguments:
+    cover_image:
+      description: JPEG cover image
+      type: path
+      default: PathToAtomicsFolder/T1027.003/bin/T1027.003_cover.jpg
+  dependency_executor_name: sh
+  dependencies:
+  - description: steghide must be installed
+    prereq_command: |
+      if [ -x "$(command -v steghide)" ]; then exit 0; else exit 1; fi
+    get_prereq_command: |
+      (which apt-get && apt-get update -q && DEBIAN_FRONTEND=noninteractive apt-get install -y -q steghide) || (which dnf && dnf install -y steghide) || (which yum && yum install -y steghide)
+  executor:
+    command: |
+      echo 'atomic secret' > /tmp/T1027.003_secret.txt
+      cp #{cover_image} /tmp/T1027.003_cover.jpg
+      steghide embed -cf /tmp/T1027.003_cover.jpg -ef /tmp/T1027.003_secret.txt -p atomic -f -q
+    cleanup_command: |
+      rm -f /tmp/T1027.003_secret.txt /tmp/T1027.003_cover.jpg
+    name: sh
+    elevation_required: false
+- name: Extract a hidden file from an image with steghide
+  description: |
+    Embeds a secret file into a JPEG image and extracts it again with steghide extract.
+
+    Upon successful execution: The content of the extracted secret file is printed.
+
+    References:
+    - https://steghide.sourceforge.net/documentation/manpage.php
+  supported_platforms:
+  - linux
+  input_arguments:
+    cover_image:
+      description: JPEG cover image
+      type: path
+      default: PathToAtomicsFolder/T1027.003/bin/T1027.003_cover.jpg
+  dependency_executor_name: sh
+  dependencies:
+  - description: steghide must be installed
+    prereq_command: |
+      if [ -x "$(command -v steghide)" ]; then exit 0; else exit 1; fi
+    get_prereq_command: |
+      (which apt-get && apt-get update -q && DEBIAN_FRONTEND=noninteractive apt-get install -y -q steghide) || (which dnf && dnf install -y steghide) || (which yum && yum install -y steghide)
+  executor:
+    command: |
+      echo 'atomic secret' > /tmp/T1027.003_secret.txt
+      cp #{cover_image} /tmp/T1027.003_stego.jpg
+      steghide embed -cf /tmp/T1027.003_stego.jpg -ef /tmp/T1027.003_secret.txt -p atomic -f -q
+      rm -f /tmp/T1027.003_secret.txt
+      cd /tmp && steghide extract -sf /tmp/T1027.003_stego.jpg -p atomic -f -q
+      cat /tmp/T1027.003_secret.txt
+    cleanup_command: |
+      rm -f /tmp/T1027.003_secret.txt /tmp/T1027.003_stego.jpg
+    name: sh
+    elevation_required: false
+- name: Append a ZIP archive to an image and unzip it
+  description: |
+    Hides a ZIP archive in a JPEG image by concatenating both files with cat, then extracts the archive from the image with unzip.
+
+    Upon successful execution: unzip warns about extra bytes at the beginning of the archive, then the content of the extracted secret file is printed.
+
+    References:
+    - https://attack.mitre.org/techniques/T1027/003/
+  supported_platforms:
+  - linux
+  input_arguments:
+    cover_image:
+      description: JPEG cover image
+      type: path
+      default: PathToAtomicsFolder/T1027.003/bin/T1027.003_cover.jpg
+  dependency_executor_name: sh
+  dependencies:
+  - description: zip must be installed
+    prereq_command: |
+      if [ -x "$(command -v zip)" ]; then exit 0; else exit 1; fi
+    get_prereq_command: |
+      (which apt-get && apt-get update -q && DEBIAN_FRONTEND=noninteractive apt-get install -y -q zip) || (which dnf && dnf install -y zip) || (which yum && yum install -y zip)
+  - description: unzip must be installed
+    prereq_command: |
+      if [ -x "$(command -v unzip)" ]; then exit 0; else exit 1; fi
+    get_prereq_command: |
+      (which apt-get && apt-get update -q && DEBIAN_FRONTEND=noninteractive apt-get install -y -q unzip) || (which dnf && dnf install -y unzip) || (which yum && yum install -y unzip)
+  executor:
+    command: |
+      cd /tmp
+      echo 'atomic secret' > T1027.003_secret.txt
+      zip -q T1027.003_secret.zip T1027.003_secret.txt
+      rm T1027.003_secret.txt
+      cp #{cover_image} /tmp/T1027.003_cover.jpg
+      cat T1027.003_cover.jpg T1027.003_secret.zip > T1027.003_hidden.jpg
+      unzip -o T1027.003_hidden.jpg || true
+      cat T1027.003_secret.txt
+    cleanup_command: |
+      rm -f /tmp/T1027.003_secret.txt /tmp/T1027.003_secret.zip /tmp/T1027.003_cover.jpg /tmp/T1027.003_hidden.jpg
+    name: sh
+    elevation_required: false
