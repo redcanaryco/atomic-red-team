@@ -41,3 +41,55 @@ atomic_tests:
       rm "#{file_to_manipulate}"
     name: powershell
     elevation_required: false
+- name: Uninstall a package with apt-get remove
+  description: |
+    Installs a dummy package and removes it with apt-get remove, as attackers do to remove security tools or traces of their tooling (Debian based systems).
+
+    Upon successful execution: apt-get reports that the dummy package was removed.
+
+    References:
+    - https://man7.org/linux/man-pages/man8/apt-get.8.html
+  supported_platforms:
+  - linux
+  input_arguments:
+    package:
+      description: Name of the dummy package
+      type: string
+      default: atomic-dummy-package
+  executor:
+    command: |
+      mkdir -p /tmp/T1070_pkg/DEBIAN
+      printf 'Package: #{package}\nVersion: 1.0\nArchitecture: all\nMaintainer: Atomic Red Team <art@example.com>\nDescription: Atomic Red Team dummy package\n' > /tmp/T1070_pkg/DEBIAN/control
+      dpkg-deb --build /tmp/T1070_pkg /tmp/T1070_pkg.deb
+      dpkg -i /tmp/T1070_pkg.deb
+      apt-get remove -y #{package}
+    cleanup_command: |
+      dpkg --purge #{package} 2>/dev/null; rm -rf /tmp/T1070_pkg /tmp/T1070_pkg.deb
+    name: sh
+    elevation_required: true
+- name: Uninstall a package with dpkg --remove
+  description: |
+    Installs a dummy package and removes it with dpkg --remove (Debian based systems).
+
+    Upon successful execution: dpkg reports that the dummy package was removed.
+
+    References:
+    - https://man7.org/linux/man-pages/man1/dpkg.1.html
+  supported_platforms:
+  - linux
+  input_arguments:
+    package:
+      description: Name of the dummy package
+      type: string
+      default: atomic-dummy-package
+  executor:
+    command: |
+      mkdir -p /tmp/T1070_pkg/DEBIAN
+      printf 'Package: #{package}\nVersion: 1.0\nArchitecture: all\nMaintainer: Atomic Red Team <art@example.com>\nDescription: Atomic Red Team dummy package\n' > /tmp/T1070_pkg/DEBIAN/control
+      dpkg-deb --build /tmp/T1070_pkg /tmp/T1070_pkg.deb
+      dpkg -i /tmp/T1070_pkg.deb
+      dpkg --remove #{package}
+    cleanup_command: |
+      dpkg --purge #{package} 2>/dev/null; rm -rf /tmp/T1070_pkg /tmp/T1070_pkg.deb
+    name: sh
+    elevation_required: true
