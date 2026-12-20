@@ -297,3 +297,214 @@ atomic_tests:
     command: sudo emacs -Q -nw --eval '(term "/bin/sh &")'
     name: sh
     elevation_required: true
+- name: Shell spawned via find -exec (GTFOBins)
+  description: |
+    Uses find's -exec option to spawn a shell, a common GTFOBins technique for shell escapes and sudo abuse.
+
+    Upon successful execution: The output of `id` and `uname -a` is printed by a shell that is a child of find.
+
+    References:
+    - https://gtfobins.github.io/gtfobins/find/
+  supported_platforms:
+  - linux
+  executor:
+    command: |
+      find . -maxdepth 0 -exec /bin/sh -c 'id; uname -a' \;
+    name: sh
+    elevation_required: false
+- name: Shell spawned via env (GTFOBins)
+  description: |
+    Uses env to spawn a shell, a GTFOBins technique to break out of restricted environments.
+
+    Upon successful execution: The output of `id` and `uname -a` is printed by a shell started by env.
+
+    References:
+    - https://gtfobins.github.io/gtfobins/env/
+  supported_platforms:
+  - linux
+  executor:
+    command: |
+      env /bin/sh -c 'id; uname -a'
+    name: sh
+    elevation_required: false
+- name: Shell spawned via nice (GTFOBins)
+  description: |
+    Uses nice to spawn a shell (GTFOBins). The commands are piped to the spawned shell.
+
+    Upon successful execution: The output of `id` and `uname -a` is printed by a shell started by nice.
+
+    References:
+    - https://gtfobins.github.io/gtfobins/nice/
+  supported_platforms:
+  - linux
+  executor:
+    command: |
+      echo 'id; uname -a' | nice /bin/sh
+    name: sh
+    elevation_required: false
+- name: Shell spawned via flock (GTFOBins)
+  description: |
+    Uses flock to spawn a shell (GTFOBins).
+
+    Upon successful execution: The output of `id` and `uname -a` is printed by a shell started by flock.
+
+    References:
+    - https://gtfobins.github.io/gtfobins/flock/
+  supported_platforms:
+  - linux
+  executor:
+    command: |
+      flock -u / /bin/sh -c 'id; uname -a'
+    name: sh
+    elevation_required: false
+- name: Shell spawned via gcc -wrapper (GTFOBins)
+  description: |
+    Uses the -wrapper option of gcc to spawn a shell that reads commands from stdin (GTFOBins).
+
+    Upon successful execution: The output of `id` and `uname -a` is printed by a shell started by gcc; gcc then fails because there is no input file, which is expected.
+
+    References:
+    - https://gtfobins.github.io/gtfobins/gcc/
+  supported_platforms:
+  - linux
+  dependency_executor_name: sh
+  dependencies:
+  - description: gcc must be installed
+    prereq_command: |
+      if [ -x "$(command -v gcc)" ]; then exit 0; else exit 1; fi
+    get_prereq_command: |
+      (which apt-get && apt-get update -q && DEBIAN_FRONTEND=noninteractive apt-get install -y -q gcc) || (which dnf && dnf install -y gcc) || (which yum && yum install -y gcc)
+  executor:
+    command: |
+      echo 'id; uname -a' | gcc -wrapper /bin/sh,-s .
+    name: sh
+    elevation_required: false
+- name: Shell spawned via rsync -e (GTFOBins)
+  description: |
+    Uses the remote shell option (-e) of rsync to execute a local shell command (GTFOBins). rsync fails afterwards, which is expected.
+
+    Upon successful execution: The output of `id` is printed by a shell started by rsync, followed by an rsync protocol error.
+
+    References:
+    - https://gtfobins.github.io/gtfobins/rsync/
+  supported_platforms:
+  - linux
+  dependency_executor_name: sh
+  dependencies:
+  - description: rsync must be installed
+    prereq_command: |
+      if [ -x "$(command -v rsync)" ]; then exit 0; else exit 1; fi
+    get_prereq_command: |
+      (which apt-get && apt-get update -q && DEBIAN_FRONTEND=noninteractive apt-get install -y -q rsync) || (which dnf && dnf install -y rsync) || (which yum && yum install -y rsync)
+  executor:
+    command: |
+      rsync -e '/bin/sh -c "id 0<&2 1>&2"' 127.0.0.1:/dev/null || true
+    name: sh
+    elevation_required: false
+- name: Shell spawned via ssh ProxyCommand (GTFOBins)
+  description: |
+    Uses the ProxyCommand option of the ssh client to execute a local shell (GTFOBins). No SSH connection is made.
+
+    Upon successful execution: The output of `id` is printed by a shell started by ssh, followed by an ssh connection error.
+
+    References:
+    - https://gtfobins.github.io/gtfobins/ssh/
+  supported_platforms:
+  - linux
+  dependency_executor_name: sh
+  dependencies:
+  - description: ssh must be installed
+    prereq_command: |
+      if [ -x "$(command -v ssh)" ]; then exit 0; else exit 1; fi
+    get_prereq_command: |
+      (which apt-get && apt-get update -q && DEBIAN_FRONTEND=noninteractive apt-get install -y -q openssh-client) || (which dnf && dnf install -y openssh-client) || (which yum && yum install -y openssh-client)
+  executor:
+    command: |
+      ssh -o ProxyCommand=';/bin/sh -c id 0<&2 1>&2' -o BatchMode=yes atomic-red-team || true
+    name: sh
+    elevation_required: false
+- name: Shell spawned via vim (GTFOBins)
+  description: |
+    Uses vim in Ex mode to execute a shell command (GTFOBins).
+
+    Upon successful execution: The output of `id` is printed by a shell started by vim.
+
+    References:
+    - https://gtfobins.github.io/gtfobins/vim/
+  supported_platforms:
+  - linux
+  dependency_executor_name: sh
+  dependencies:
+  - description: vim must be installed
+    prereq_command: |
+      if [ -x "$(command -v vim)" ]; then exit 0; else exit 1; fi
+    get_prereq_command: |
+      (which apt-get && apt-get update -q && DEBIAN_FRONTEND=noninteractive apt-get install -y -q vim) || (which dnf && dnf install -y vim) || (which yum && yum install -y vim)
+  executor:
+    command: |
+      vim -E -s -c ':!/bin/sh -c id' -c ':qa!'
+    name: sh
+    elevation_required: false
+- name: Shell spawned via capsh (GTFOBins)
+  description: |
+    Uses capsh to spawn a shell (GTFOBins). The commands are piped to the spawned shell.
+
+    Upon successful execution: The output of `id` and `uname -a` is printed by a shell started by capsh.
+
+    References:
+    - https://gtfobins.github.io/gtfobins/capsh/
+  supported_platforms:
+  - linux
+  dependency_executor_name: sh
+  dependencies:
+  - description: capsh must be installed
+    prereq_command: |
+      if [ -x "$(command -v capsh)" ]; then exit 0; else exit 1; fi
+    get_prereq_command: |
+      (which apt-get && apt-get update -q && DEBIAN_FRONTEND=noninteractive apt-get install -y -q libcap2-bin) || (which dnf && dnf install -y libcap2-bin) || (which yum && yum install -y libcap2-bin)
+  executor:
+    command: |
+      echo 'id; uname -a' | capsh --
+    name: sh
+    elevation_required: false
+- name: Shell spawned via git pager (GTFOBins)
+  description: |
+    Sets the pager of git to a shell and forces paging with git -p help (GTFOBins). script provides the terminal that git needs to start a pager.
+
+    Upon successful execution: The output of `id` is printed by the shell that git started as its pager.
+
+    References:
+    - https://gtfobins.github.io/gtfobins/git/
+  supported_platforms:
+  - linux
+  dependency_executor_name: sh
+  dependencies:
+  - description: git must be installed
+    prereq_command: |
+      if [ -x "$(command -v git)" ]; then exit 0; else exit 1; fi
+    get_prereq_command: |
+      (which apt-get && apt-get update -q && DEBIAN_FRONTEND=noninteractive apt-get install -y -q git) || (which dnf && dnf install -y git) || (which yum && yum install -y git)
+  executor:
+    command: |
+      echo exit | PAGER='sh -c "id; exec sh 0<&1"' timeout 10 script -qec 'git -p help' /dev/null || true
+    name: sh
+    elevation_required: false
+- name: Shell command via APT Pre-Invoke hook (GTFOBins)
+  description: |
+    Runs a command through the APT::Update::Pre-Invoke hook of apt-get, a GTFOBins technique to get a shell from apt via sudo.
+    No package source is contacted because the source list points to an empty file.
+
+    Upon successful execution: The output of `id` is printed by the Pre-Invoke hook before apt-get reads the (empty) package lists.
+
+    References:
+    - https://gtfobins.github.io/gtfobins/apt-get/
+  supported_platforms:
+  - linux
+  executor:
+    command: |
+      touch /tmp/T1059.004_empty_sources.list
+      apt-get update -o 'APT::Update::Pre-Invoke::=/bin/sh -c id' -o Dir::Etc::SourceList=/tmp/T1059.004_empty_sources.list -o Dir::Etc::SourceParts=/nonexistent
+    cleanup_command: |
+      rm -f /tmp/T1059.004_empty_sources.list
+    name: sh
+    elevation_required: true
