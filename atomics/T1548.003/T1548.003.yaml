@@ -127,3 +127,74 @@ atomic_tests:
       sudo sh -c "echo Defaults "'!'"tty_tickets >> /usr/local/etc/sudoers"
       sudo visudo -c -f /usr/local/etc/sudoers
      
+- name: Add a NOPASSWD rule to /etc/sudoers.d
+  description: |
+    Creates a file in /etc/sudoers.d that grants passwordless sudo, a common persistence and privilege escalation step.
+
+    Upon successful execution: visudo reports that the new sudoers file is parsed OK.
+
+    References:
+    - https://www.sudo.ws/docs/man/sudoers.man/
+  supported_platforms:
+  - linux
+  input_arguments:
+    username:
+      description: User that gets sudo rights
+      type: string
+      default: nobody
+    file_name:
+      description: File name in /etc/sudoers.d
+      type: string
+      default: atomic_red_team
+  executor:
+    command: |
+      echo '#{username} ALL=(ALL) NOPASSWD: ALL' > /etc/sudoers.d/#{file_name}
+      chmod 440 /etc/sudoers.d/#{file_name}
+      visudo -c -f /etc/sudoers.d/#{file_name}
+    cleanup_command: |
+      rm -f /etc/sudoers.d/#{file_name}
+    name: sh
+    elevation_required: true
+- name: Sudo chroot option
+  description: |
+    Runs a command with the chroot option of sudo (-R), which was abused for local privilege escalation (CVE-2025-32463). The command may be refused by the sudo policy; the attempt is what is detected.
+
+    Upon successful execution: Either the output of `id` or an error that the sudo policy does not allow the chroot option.
+
+    References:
+    - https://www.sudo.ws/security/advisories/chroot_bug/
+  supported_platforms:
+  - linux
+  executor:
+    command: |
+      sudo -R / id || true
+    name: sh
+    elevation_required: true
+- name: Configure and use doas
+  description: |
+    Writes a doas.conf that permits root without password and runs a command with doas, an alternative to sudo that attackers use for privilege escalation and persistence.
+
+    Upon successful execution: The output of `id`, run through doas, is printed.
+
+    References:
+    - https://man.openbsd.org/doas.conf.5
+  supported_platforms:
+  - linux
+  dependency_executor_name: sh
+  dependencies:
+  - description: doas must be installed
+    prereq_command: |
+      if [ -x "$(command -v doas)" ]; then exit 0; else exit 1; fi
+    get_prereq_command: |
+      (which apt-get && apt-get update -q && DEBIAN_FRONTEND=noninteractive apt-get install -y -q opendoas) || (which dnf && dnf install -y opendoas) || (which yum && yum install -y opendoas)
+  executor:
+    command: |
+      [ -f /etc/doas.conf ] && cp /etc/doas.conf /tmp/T1548.003_doas.conf.bak
+      echo 'permit nopass root as root' > /etc/doas.conf
+      chmod 400 /etc/doas.conf
+      doas -n id
+    cleanup_command: |
+      rm -f /etc/doas.conf
+      [ -f /tmp/T1548.003_doas.conf.bak ] && mv /tmp/T1548.003_doas.conf.bak /etc/doas.conf || true
+    name: sh
+    elevation_required: true
