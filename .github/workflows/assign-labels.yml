@@ -9,6 +9,10 @@ on:
 jobs:
   assign-labels:
     runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      issues: write
+      pull-requests: write
     steps:
       - name: download-artifact
         uses: actions/github-script@v9
@@ -38,22 +42,58 @@ jobs:
         uses: actions/github-script@v9
         with:
           script: |
-            let fs = require('fs');
-            const obj = JSON.parse(fs.readFileSync('./labels.json'));
-            console.log(obj)
-            if(obj.labels.length > 0){
-              await github.rest.issues.addLabels({
-                issue_number: obj.pr,
-                owner: context.repo.owner,
-                repo: context.repo.repo,
-                labels: obj.labels
-               })
+            // labels.json comes from the pull request's own runner.py, so it is untrusted.
+            const fs = require('fs');
+            const run = context.payload.workflow_run;
+            if (run.event !== 'pull_request') {
+              core.notice(`Skipping: validate-atomics run ${run.id} was triggered by '${run.event}', not a pull request.`);
+              return;
             }
-            if(obj.maintainers.length > 0){
-              await github.rest.issues.addAssignees({
-                issue_number: obj.pr,
+
+            if (!fs.lstatSync('./labels.json').isFile()) {
+              core.setFailed('labels.json in the artifact is not a regular file.');
+              return;
+            }
+            const obj = JSON.parse(fs.readFileSync('./labels.json', 'utf8'));
+            console.log(obj);
+
+            const prNumber = Number(obj.pr);
+            if (!Number.isInteger(prNumber) || prNumber <= 0) {
+              core.setFailed(`labels.json has an invalid pull request number: ${JSON.stringify(obj.pr)}`);
+              return;
+            }
+
+            const { data: pr } = await github.rest.pulls.get({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              pull_number: prNumber,
+            });
+            if (pr.head.sha !== run.head_sha) {
+              core.warning(`Skipping: labels.json names PR #${prNumber}, whose head is ${pr.head.sha}, but validate-atomics run ${run.id} checked ${run.head_sha}.`);
+              return;
+            }
+
+            // Keep in sync with GithubAPI.labels and GithubAPI.maintainers in atomic_red_team/labels.py.
+            const allowedLabels = new Set(['windows', 'macOS', 'linux', 'ADFS', 'containers', 'cloud']);
+            const allowedMaintainers = new Set(['clr2of8', 'MHaggis', 'cyberbuff', 'josehelps', 'patel-bhavin']);
+            const pick = (values, allowed) =>
+              [...new Set(Array.isArray(values) ? values : [])].filter((v) => allowed.has(v));
+            const labels = pick(obj.labels, allowedLabels);
+            const maintainers = pick(obj.maintainers, allowedMaintainers);
+
+            if (labels.length > 0) {
+              await github.rest.issues.addLabels({
+                issue_number: prNumber,
                 owner: context.repo.owner,
                 repo: context.repo.repo,
-                assignees: obj.maintainers
+                labels: labels,
+              });
+            }
+            if (maintainers.length > 0) {
+              await github.rest.issues.addAssignees({
+                issue_number: prNumber,
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                assignees: maintainers,
               });
             }
