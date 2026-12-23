@@ -1,0 +1,43 @@
+attack_technique: T1496.001
+display_name: "Resource Hijacking: Compute Hijacking"
+atomic_tests:
+- name: Linux - Kill competing cryptominers by name with pkill
+  description: |
+    Simulates a cryptojacking dropper killing rival miners before it starts its own, so that it does not have to share the CPU.
+    The test starts harmless decoy scripts named after well-known cryptomining malware, then runs a separate "sh -c pkill -9 <name>" for each name.
+    Upon execution, each decoy is listed as running and then reported as killed. No miner is downloaded or run, and there is no network traffic.
+    pkill matches any process whose name contains an entry in miner_names, so the test stops without killing anything if a matching process is already running.
+    Reference: https://www.trendaisecurity.com/en-us/resources-insights/trendai-security-blog/from-langflow-to-monero-inside-cve-2026-33017-cryptominer
+  supported_platforms:
+  - linux
+  input_arguments:
+    miner_names:
+      description: Space-separated miner names to imitate and kill (at most 15 characters each, because pkill matches the kernel's shortened process name)
+      type: string
+      default: kinsing kdevtmpfsi kthreaddi dbused xmrig
+    decoy_dir:
+      description: Dedicated directory to create the decoy scripts in (must allow execution; files there named like an entry in miner_names are overwritten and removed)
+      type: path
+      default: /tmp/T1496.001
+  dependency_executor_name: sh
+  dependencies:
+  - description: |
+      pkill and pgrep must be installed
+    prereq_command: |
+      if [ -x "$(command -v pkill)" ] && [ -x "$(command -v pgrep)" ]; then exit 0; else exit 1; fi
+    get_prereq_command: |
+      if [ -x "$(command -v apt-get)" ]; then sudo apt-get update && sudo apt-get install -y procps; elif [ -x "$(command -v dnf)" ]; then sudo dnf install -y procps-ng; elif [ -x "$(command -v yum)" ]; then sudo yum install -y procps-ng; fi
+  executor:
+    command: |
+      for name in #{miner_names}; do if pgrep "$name" > /dev/null; then echo "A process matching $name is already running, stopping"; exit 1; fi; done
+      mkdir -p "#{decoy_dir}"
+      for name in #{miner_names}; do { echo '#!/bin/sh'; echo 'while [ -e "$0" ]; do sleep 1; done'; } > "#{decoy_dir}/$name"; chmod +x "#{decoy_dir}/$name"; "#{decoy_dir}/$name" > /dev/null 2>&1 & done
+      sleep 1
+      for name in #{miner_names}; do if pgrep -x "$name" > /dev/null; then echo "$name is running"; else echo "$name did not start, stopping"; exit 1; fi; done
+      for name in #{miner_names}; do sh -c "pkill -9 $name"; done
+      sleep 1
+      for name in #{miner_names}; do if pgrep -x "$name" > /dev/null; then echo "$name is still running"; else echo "$name was killed"; fi; done
+    cleanup_command: |
+      for name in #{miner_names}; do rm -f "#{decoy_dir}/$name"; done
+      rmdir "#{decoy_dir}" 2> /dev/null || true
+    name: sh
