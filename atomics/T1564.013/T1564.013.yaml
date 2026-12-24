@@ -1,0 +1,106 @@
+attack_technique: T1564.013
+display_name: "Hide Artifacts: Bind Mounts"
+atomic_tests:
+- name: Hide a process by bind mounting an empty directory over /proc/<pid>
+  description: |
+    Starts a long running decoy process, then bind mounts an empty directory over its /proc/<pid> entry.
+    Tools such as ps, top and pgrep read process details from /proc, so once the mount is in place the process
+    no longer appears in their output even though it is still running. This mirrors the technique used by
+    malware and rootkits to hide cryptominers and implants on Linux hosts.
+
+    Upon successful execution, `ps -p <pid>` returns nothing for the decoy process and the mount is visible in
+    /proc/self/mountinfo with a mount point of /proc/<pid>. The cleanup command unmounts the directory, kills the
+    decoy process and removes the files it created.
+  supported_platforms:
+  - linux
+  input_arguments:
+    empty_directory:
+      description: Empty directory that is bind mounted over the process entry in /proc
+      type: path
+      default: /tmp/T1564.013_empty
+    pid_file:
+      description: File that stores the PID of the decoy process so cleanup can find it
+      type: path
+      default: /tmp/T1564.013_pid
+    sleep_seconds:
+      description: How long the decoy process runs before it exits on its own
+      type: integer
+      default: 600
+  dependency_executor_name: sh
+  dependencies:
+  - description: |
+      The mount and umount utilities must be installed
+    prereq_command: |
+      command -v mount >/dev/null 2>&1 && command -v umount >/dev/null 2>&1
+    get_prereq_command: |
+      echo "Install util-linux (mount and umount) with your package manager"
+  executor:
+    command: |
+      mkdir -p #{empty_directory}
+      nohup sleep #{sleep_seconds} >/dev/null 2>&1 &
+      echo $! > #{pid_file}
+      sleep 1
+      mount --bind #{empty_directory} /proc/$(cat #{pid_file})
+      echo "Hidden PID $(cat #{pid_file}); ps output follows:"
+      ps -p $(cat #{pid_file}) -o pid,comm,args || true
+      grep " /proc/$(cat #{pid_file}) " /proc/self/mountinfo
+    cleanup_command: |
+      if [ -f #{pid_file} ]; then
+        umount /proc/$(cat #{pid_file}) 2>/dev/null
+        kill $(cat #{pid_file}) 2>/dev/null
+        rm -f #{pid_file}
+      fi
+      rmdir #{empty_directory} 2>/dev/null || true
+    name: sh
+    elevation_required: true
+- name: Masquerade a process by bind mounting another /proc/<pid> over it
+  description: |
+    Starts a long running decoy process, then bind mounts the /proc entry of a benign process (PID 1 by default)
+    over the decoy's /proc/<pid> entry. Instead of disappearing, the decoy now reports the PID, command line, owner
+    and other details of the benign process, so it blends in when an analyst lists processes.
+
+    Upon successful execution, /proc/<pid>/cmdline of the decoy returns the command line of the benign process and
+    `ps -e` lists the benign PID twice while the decoy's own PID is gone. The cleanup command unmounts the entry,
+    kills the decoy process and removes the PID file.
+  supported_platforms:
+  - linux
+  input_arguments:
+    benign_pid:
+      description: PID of the process whose /proc entry is used as a disguise
+      type: integer
+      default: 1
+    pid_file:
+      description: File that stores the PID of the decoy process so cleanup can find it
+      type: path
+      default: /tmp/T1564.013_masq_pid
+    sleep_seconds:
+      description: How long the decoy process runs before it exits on its own
+      type: integer
+      default: 600
+  dependency_executor_name: sh
+  dependencies:
+  - description: |
+      The mount and umount utilities must be installed
+    prereq_command: |
+      command -v mount >/dev/null 2>&1 && command -v umount >/dev/null 2>&1
+    get_prereq_command: |
+      echo "Install util-linux (mount and umount) with your package manager"
+  executor:
+    command: |
+      nohup sleep #{sleep_seconds} >/dev/null 2>&1 &
+      echo $! > #{pid_file}
+      sleep 1
+      mount --bind /proc/#{benign_pid} /proc/$(cat #{pid_file})
+      echo "PID $(cat #{pid_file}) now reports the command line:"
+      tr '\0' ' ' < /proc/$(cat #{pid_file})/cmdline; echo
+      echo "ps entries claiming PID #{benign_pid}:"
+      ps -eo pid,args | awk '$1 == #{benign_pid}'
+      grep " /proc/$(cat #{pid_file}) " /proc/self/mountinfo
+    cleanup_command: |
+      if [ -f #{pid_file} ]; then
+        umount /proc/$(cat #{pid_file}) 2>/dev/null
+        kill $(cat #{pid_file}) 2>/dev/null
+        rm -f #{pid_file}
+      fi
+    name: sh
+    elevation_required: true
