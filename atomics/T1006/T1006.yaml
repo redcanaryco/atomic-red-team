@@ -36,19 +36,26 @@ atomic_tests:
     Creates a block device node mapped to a disk or partition using mknod, then reads a block directly from it.
     This demonstrates direct volume access, where the raw filesystem is reached through a block device node to
     bypass path based file monitoring and file integrity monitoring. Associated with T1006 (Direct Volume Access).
+
+    The default major/minor (8/0) targets the first SCSI/SATA disk (`sd*`). Hosts using NVMe (`/dev/nvme0n1`,
+    major 259) or virtio (`/dev/vda`, a dynamic major such as 252 or 253) will differ: on those, major 8 minor 0
+    does not exist, so `mknod` succeeds but the read fails with ENXIO. Look up the backing disk's numbers with
+    `lsblk -o NAME,MAJ:MIN` and pass them via the input arguments. The device node must also live on a filesystem
+    mounted without `nodev`; the default uses `/root` (root filesystem) rather than `/tmp`, which is mounted
+    `nodev` on CIS-hardened hosts and would reject opening the node with EACCES.
   supported_platforms:
     - linux
   input_arguments:
     device_node:
-      description: Path for the block device node to create
+      description: Path for the block device node to create. Must be on a filesystem mounted without nodev (e.g. the root filesystem, not a nodev /tmp).
       type: Path
-      default: /tmp/art-t1006-blk
+      default: /root/art-t1006-blk
     disk_major:
-      description: Major number of the target disk (8 for sd* devices)
+      description: Major number of the target disk. 8 = sd* (SCSI/SATA), 259 = NVMe, 252 or 253 = virtio (dynamic). Find yours with `lsblk -o NAME,MAJ:MIN`.
       type: String
       default: "8"
     disk_minor:
-      description: Minor number of the target disk (0 for the whole first SCSI/SATA disk)
+      description: Minor number of the target disk (0 = whole first sd* disk). Find yours with `lsblk -o NAME,MAJ:MIN`.
       type: String
       default: "0"
   executor:
@@ -56,6 +63,6 @@ atomic_tests:
     elevation_required: true
     command: |
       mknod #{device_node} b #{disk_major} #{disk_minor}
-      dd if=#{device_node} of=/dev/null bs=512 count=1 2>/dev/null && echo "Read raw block via mknod-created node #{device_node} (major #{disk_major} minor #{disk_minor})"
+      dd if=#{device_node} of=/dev/null bs=512 count=1 && echo "Read raw block via mknod-created node #{device_node} (major #{disk_major} minor #{disk_minor})"
     cleanup_command: |
       rm -f #{device_node}
