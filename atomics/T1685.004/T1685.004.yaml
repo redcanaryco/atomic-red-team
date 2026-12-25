@@ -14,7 +14,7 @@ atomic_tests:
     prereq_command: |
       if [ $(command -v auditctl) ]; then exit 0; else exit 1; fi
     get_prereq_command: |
-      (yum install auditd -y) || (apt-get install auditd -y) || (dnf install auditd -y)
+      (yum install audit -y) || (apt-get install auditd -y) || (dnf install audit -y)
   executor:
     command: |
       auditctl -D
@@ -35,7 +35,7 @@ atomic_tests:
     prereq_command: |
       if [ $(command -v auditctl) ]; then exit 0; else exit 1; fi
     get_prereq_command: |
-      (yum install auditd -y) || (apt-get install auditd -y) || (dnf install auditd -y)
+      (yum install audit -y) || (apt-get install auditd -y) || (dnf install audit -y)
   executor:
     command: |
       auditctl -e 0

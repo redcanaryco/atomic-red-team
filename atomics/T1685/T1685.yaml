@@ -873,8 +873,8 @@ atomic_tests:
   - linux
   executor:
     command: |
-      echo 1> /proc/sys/kernel/sysrq 
-      echo b> /proc/sysrq-trigger 
+      echo 1 > /proc/sys/kernel/sysrq
+      echo b > /proc/sysrq-trigger
     name: sh
     elevation_required: true
 - name: Clear Pagging Cache
@@ -887,7 +887,6 @@ atomic_tests:
   executor:
     command: |
       free && echo 3 > /proc/sys/vm/drop_caches && free
-      echo 3> /proc/sys/vm/drop_caches 
     name: sh
     elevation_required: true
 - name: Disable Memory Swap
