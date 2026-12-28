@@ -27,7 +27,7 @@ end.join(', ') %>
 
 **auto_generated_guid:** `<%= test['auto_generated_guid'] %>`
 <%def cleanup(input)
-    input.to_s.strip.gsub(/\\/,"&#92;")
+    input.to_s.strip.gsub(/\\/,"&#92;").gsub("|") { "\\|" }.gsub(/\r\n?|\n/, "<br>")
 end -%>
 <% if test['input_arguments'].to_a.count > 0 %>
 #### Inputs
