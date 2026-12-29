@@ -331,12 +331,16 @@ class AtomicRedTeamDocs
           "links" => ["label" => "View Atomic", "url" => "https://github.com/redcanaryco/atomic-red-team/blob/master/atomics/" + atomic_yaml['attack_technique'] + "/" + atomic_yaml['attack_technique'] + ".md"]
         }
 
+        parent_id = atomic_yaml['attack_technique'].split('.')[0]
         techniqueParent =  {
-          "techniqueID" => atomic_yaml['attack_technique'].split('.')[0],
+          "techniqueID" => parent_id,
           "score" => 0,
-          "enabled" => true,
-          "links" => ["label" => "View Atomic", "url" => "https://github.com/redcanaryco/atomic-red-team/blob/master/atomics/" + atomic_yaml['attack_technique'].split('.')[0] + "/" + atomic_yaml['attack_technique'].split('.')[0] + ".md"]
+          "enabled" => true
         }
+        # A parent technique can have tests in its sub-techniques only, and then it has no page to link to
+        if File.exist? "#{AtomicRedTeam::ATOMICS_DIRECTORY}/#{parent_id}/#{parent_id}.yaml" then
+          techniqueParent["links"] = ["label" => "View Atomic", "url" => "https://github.com/redcanaryco/atomic-red-team/blob/master/atomics/" + parent_id + "/" + parent_id + ".md"]
+        end
 
         has_windows_tests = false
         win_technique = technique.clone
