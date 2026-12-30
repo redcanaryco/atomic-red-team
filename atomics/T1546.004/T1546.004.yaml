@@ -74,8 +74,8 @@ atomic_tests:
     command: |
       echo '#{text_to_append}' >> /etc/profile
     cleanup_command: |
-      grep -vxF -- '#{text_to_append}' /etc/profile > /tmp/T1546.004 && cat /tmp/T1546.004 > /etc/profile
-      rm -f /tmp/T1546.004
+      tmp=$(mktemp) && grep -vxF -- '#{text_to_append}' /etc/profile > "$tmp" && cat "$tmp" > /etc/profile
+      rm -f "$tmp"
 - name: Append commands user shell profile
   auto_generated_guid: bbdb06bc-bab6-4f5b-8232-ba3fbed51d77
   description: |
