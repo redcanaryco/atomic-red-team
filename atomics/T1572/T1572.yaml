@@ -398,3 +398,86 @@ atomic_tests:
     cleanup_command: |
       pkill gost
       rm -rf #{gost_path}
+- name: SSH remote port forwarding (Linux)
+  auto_generated_guid:
+  description: |
+    Adversaries use the SSH client's remote port forwarding (-R) to expose a service of a compromised host on a server they control,
+    which gives them a reverse tunnel through firewalls and NAT. The tunnel is opened with the system's own ssh binary, so no extra tool
+    has to be dropped.
+
+    This test opens a remote forward from port #{remote_port} on #{ssh_host} to 127.0.0.1:#{local_port} in the background (-f -N).
+    By default it targets the local SSH server; to open a working tunnel, point ssh_user and ssh_host at a server that accepts key
+    authentication for that user. Without such access the connection fails, but the ssh command line is still executed and logged.
+  supported_platforms:
+  - linux
+  input_arguments:
+    ssh_user:
+      description: User on the SSH server.
+      type: string
+      default: root
+    ssh_host:
+      description: SSH server that receives the forward.
+      type: string
+      default: 127.0.0.1
+    remote_port:
+      description: Port opened on the SSH server.
+      type: integer
+      default: 4444
+    local_port:
+      description: Local port the forward points to.
+      type: integer
+      default: 22
+  dependency_executor_name: sh
+  dependencies:
+  - description: |
+      The OpenSSH client must be installed.
+    prereq_command: |
+      if [ -x "$(command -v ssh)" ]; then exit 0; else exit 1; fi
+    get_prereq_command: |
+      (apt-get install -y openssh-client) || (yum install -y openssh-clients) || (dnf install -y openssh-clients) || (apk add openssh-client)
+  executor:
+    command: |
+      ssh -o BatchMode=yes -o ConnectTimeout=5 -o StrictHostKeyChecking=no -f -N -R #{remote_port}:127.0.0.1:#{local_port} #{ssh_user}@#{ssh_host}
+    cleanup_command: |
+      pkill -f -- "-R #{remote_port}:127.0.0.1:#{local_port}" 2>/dev/null || true
+    name: sh
+    elevation_required: false
+- name: SSH dynamic port forwarding SOCKS proxy (Linux)
+  auto_generated_guid:
+  description: |
+    Adversaries use the SSH client's dynamic port forwarding (-D) to run a SOCKS proxy on a compromised host and route their traffic
+    through an SSH server, which lets them pivot into internal networks and hide C2 traffic inside SSH.
+
+    This test starts a SOCKS proxy on 127.0.0.1:#{socks_port} through #{ssh_host} in the background (-f -N). By default it targets the
+    local SSH server; to open a working proxy, point ssh_user and ssh_host at a server that accepts key authentication for that user.
+    Without such access the connection fails, but the ssh command line is still executed and logged.
+  supported_platforms:
+  - linux
+  input_arguments:
+    ssh_user:
+      description: User on the SSH server.
+      type: string
+      default: root
+    ssh_host:
+      description: SSH server the proxied traffic goes through.
+      type: string
+      default: 127.0.0.1
+    socks_port:
+      description: Local port of the SOCKS proxy.
+      type: integer
+      default: 1080
+  dependency_executor_name: sh
+  dependencies:
+  - description: |
+      The OpenSSH client must be installed.
+    prereq_command: |
+      if [ -x "$(command -v ssh)" ]; then exit 0; else exit 1; fi
+    get_prereq_command: |
+      (apt-get install -y openssh-client) || (yum install -y openssh-clients) || (dnf install -y openssh-clients) || (apk add openssh-client)
+  executor:
+    command: |
+      ssh -o BatchMode=yes -o ConnectTimeout=5 -o StrictHostKeyChecking=no -f -N -D 127.0.0.1:#{socks_port} #{ssh_user}@#{ssh_host}
+    cleanup_command: |
+      pkill -f -- "-D 127.0.0.1:#{socks_port}" 2>/dev/null || true
+    name: sh
+    elevation_required: false
