@@ -62,3 +62,32 @@ atomic_tests:
         $hiddentarget = "$env:TEMP\calc" + [char]0x200D + ".exe"
         Stop-Process -Name "calc*" -ErrorAction Ignore
         Remove-Item $hiddentarget -ErrorAction Ignore
+
+# ------------------------------------------------------------
+# 4. Look-Alike File Name on Linux
+# ------------------------------------------------------------
+  - name: Create a Look-Alike File Name with a Zero-Width Space (Linux)
+    description: |
+      Creates a harmless script whose file name contains a Zero-Width Space (U+200B), then runs it.
+      In most terminals the name looks the same as "sshd", but it does not match string-based searches for "sshd".
+      Upon successful execution, the output of "id" is displayed, followed by the raw bytes of the file name.
+    supported_platforms:
+      - linux
+    input_arguments:
+      target_dir:
+        description: Directory where the look-alike file is created
+        type: path
+        default: /tmp/atomic-t1027.018
+    executor:
+      name: sh
+      elevation_required: false
+      command: |
+        mkdir -p "#{target_dir}"
+        name=$(printf 'ss\342\200\213hd')
+        printf '#!/bin/sh\nid\n' > "#{target_dir}/$name"
+        chmod +x "#{target_dir}/$name"
+        "#{target_dir}/$name"
+        ls "#{target_dir}" | od -c
+      cleanup_command: |
+        rm -f "#{target_dir}/$(printf 'ss\342\200\213hd')"
+        rmdir "#{target_dir}" 2>/dev/null || true
