@@ -43,3 +43,49 @@ atomic_tests:
     elevation_required: true
     cleanup_command: |
       auditctl -e 1
+- name: Stop auditd using service
+  auto_generated_guid:
+  description: |
+    Stopping the audit daemon ends the collection of Linux audit events until it is started again. On RHEL-family distributions the auditd
+    systemd unit sets RefuseManualStop=yes, so `systemctl stop auditd` is refused and `service auditd stop` is used instead,
+    which goes through the auditd init script. Attack scripts that target Linux servers commonly stop auditd this way before
+    running their main payload.
+  supported_platforms:
+  - linux
+  dependency_executor_name: sh
+  dependencies:
+  - description: |
+      Check if auditd is installed.
+    prereq_command: |
+      if [ $(command -v auditd) ]; then exit 0; else exit 1; fi
+    get_prereq_command: |
+      (yum install audit -y) || (apt-get install auditd -y) || (dnf install audit -y)
+  executor:
+    command: |
+      service auditd stop
+    name: sh
+    elevation_required: true
+    cleanup_command: |
+      service auditd start
+- name: Disable auditd at boot using systemctl
+  auto_generated_guid:
+  description: |
+    Disabling the auditd unit keeps the audit daemon from starting at the next boot, so audit logging silently stops after a reboot.
+    Attackers combine this with stopping the running daemon to make sure auditing does not come back.
+  supported_platforms:
+  - linux
+  dependency_executor_name: sh
+  dependencies:
+  - description: |
+      Check if auditd is installed and managed by systemd.
+    prereq_command: |
+      if [ $(command -v systemctl) ] && systemctl list-unit-files auditd.service | grep -q auditd; then exit 0; else exit 1; fi
+    get_prereq_command: |
+      (yum install audit -y) || (apt-get install auditd -y) || (dnf install audit -y)
+  executor:
+    command: |
+      systemctl disable auditd
+    name: sh
+    elevation_required: true
+    cleanup_command: |
+      systemctl enable auditd
