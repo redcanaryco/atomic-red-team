@@ -1863,3 +1863,28 @@ atomic_tests:
           Remove-Item -LiteralPath $markerPath -Force -ErrorAction Stop
         }
       }
+- name: Disable kernel pointer and ptrace restrictions via sysctl - Linux
+  auto_generated_guid:
+  description: |
+    Before running a local kernel exploit or injecting into another process, attackers lower kernel hardening settings:
+    kernel.kptr_restrict=0 exposes kernel symbol addresses in /proc/kallsyms, kernel.dmesg_restrict=0 lets any user read the kernel
+    log, and kernel.yama.ptrace_scope=0 lets a process attach to any other process of the same user. This test saves the current
+    values, sets all three to 0 and restores them in the cleanup.
+  supported_platforms:
+  - linux
+  input_arguments:
+    backup_file:
+      description: File that stores the original values for the cleanup.
+      type: path
+      default: /tmp/T1685_sysctl_backup.conf
+  executor:
+    command: |
+      sysctl -e kernel.kptr_restrict kernel.dmesg_restrict kernel.yama.ptrace_scope > #{backup_file}
+      sysctl -w kernel.kptr_restrict=0
+      sysctl -w kernel.dmesg_restrict=0
+      sysctl -w kernel.yama.ptrace_scope=0
+    cleanup_command: |
+      if [ -s #{backup_file} ]; then sysctl -p #{backup_file} >/dev/null; fi
+      rm -f #{backup_file}
+    name: sh
+    elevation_required: true
